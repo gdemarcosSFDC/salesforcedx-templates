@@ -29,5 +29,9 @@ Changes from upstream (matching the deprecated `sf compute generate` command):
   contact email is given.
 - `.gitignore` is stored as `gitignore` (npm drops `.gitignore` files when publishing); the generator
   writes it back as `.gitignore`.
+- AppLink SDK 2.x:
+  `@heroku/applink` `^2.0.0` on Node.js 24+, the plugin decodes `x-client-context` onto
+  `request.sdk.context`, and `bin/invoke.sh` sends `version` and an `https://` `orgDomainUrl`; python
+  `heroku-applink>=2.0.0,<3` and `sf_app` depends on `parse_invocation_context` instead of the 1.x middleware.
 
 To refresh a snapshot: fetch the new commit, reapply the changes above, and update the commit here.

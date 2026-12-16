@@ -8,7 +8,8 @@ export default async function (fastify, _opts) {
   //   const org = context.org;
   //
   //   logger.info(`GET /hello for org ${org.id}`);
-  //   const result = await org.dataApi.query('SELECT Id, Name FROM Account LIMIT 1');
-  //   return result.records.map((rec) => rec.fields);
+  //   // Call Salesforce with a client such as jsforce, using org.domainUrl
+  //   // and context.credentials.accessToken.
+  //   return { orgId: org.id, username: context.user.username };
   // });
 }

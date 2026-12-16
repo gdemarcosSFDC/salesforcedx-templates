@@ -5,22 +5,32 @@ It initializes a main FastAPI application for public endpoints and mounts a
 sub-application for all endpoints that require Salesforce context.
 """
 import heroku_applink as sdk
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from typing import Dict
 import yaml
 
+def get_invocation_context(request: Request) -> sdk.InvocationAppLinkContext:
+    """
+    Decodes the x-client-context header that AppLink adds to invocations from Salesforce.
+
+    :param request: The incoming request.
+    :return: The invoking org, user, and credentials.
+    """
+    return sdk.parse_invocation_context(request.headers.get)
+
 # --- Protected Salesforce App ---
-# All routers and middleware that require Salesforce context are attached here.
-sf_app = FastAPI()
-sf_app.add_middleware(sdk.IntegrationAsgiMiddleware, config=sdk.Config())
+# All routers that require Salesforce context are attached here. Every request
+# must carry the x-client-context header.
+sf_app = FastAPI(dependencies=[Depends(get_invocation_context)])
 
 # Add your routers here, e.g.:
 #
 # from .routers import hello
 # sf_app.include_router(hello.router, prefix="/hello")
 #
-# Every route on a router mounted on sf_app can call sdk.get_client_context()
-# to read the invoking org's context (context.data_api, context.org, etc.).
+# Every route on a router mounted on sf_app can call
+# sdk.parse_invocation_context(request.headers.get) to read the invoking org's
+# context (context.org, context.user, context.credentials).
 
 # --- Main Public App ---
 app = FastAPI(

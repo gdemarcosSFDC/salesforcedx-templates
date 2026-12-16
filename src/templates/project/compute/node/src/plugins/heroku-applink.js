@@ -1,5 +1,5 @@
 import fp from 'fastify-plugin';
-import salesforceSdk from '@heroku/applink';
+import { parseInvocationContext } from '@heroku/applink';
 
 const customAsyncHandlers = {};
 
@@ -7,12 +7,12 @@ export default fp(async function (fastify, _opts) {
   /**
    * Salesforce PreHandler to enrich requests.
    *
-   * Requests made from External Services contain additional context
-   * about the request and invoking org.  Context is used to hydrated
-   * Salesforce SDK APIs.
+   * Requests made from External Services contain an x-client-context header
+   * describing the invoking org and user.  It is decoded onto
+   * request.sdk.context.
    */
   const salesforcePreHandler = async (request, _reply) => {
-    request.sdk = salesforceSdk.init();
+    request.sdk = { logger: request.log };
 
     const routeOptions = request.routeOptions;
     const hasSalesforceConfig =
@@ -23,13 +23,9 @@ export default fp(async function (fastify, _opts) {
         routeOptions.config.salesforce.parseRequest === false
       )
     ) {
-      // Enrich request with hydrated SDK APIs
-      const parsedRequest = request.sdk.salesforce.parseRequest(
-        request.headers,
-        request.body,
-        request.log
+      request.sdk.context = parseInvocationContext(
+        name => request.headers[name]
       );
-      request.sdk = Object.assign(request.sdk, parsedRequest);
     }
   };
 
@@ -60,9 +56,9 @@ export default fp(async function (fastify, _opts) {
    * Apply Salesforce preHandlers to routes.
    *
    * {config: {salesforce: {parseRequest: false}}}
-   * Parsing is specific to External Service requests that contain additional
-   * request context.  Setting parseRequest:false will not parse the request
-   * to hydrate Salesforce SDK APIs to request.sdk.  This is required for
+   * Parsing is specific to External Service requests that contain the
+   * x-client-context header.  Setting parseRequest:false will not decode it
+   * onto request.sdk.context.  This is required for
    * requests NOT originating from External Services such as
    * Data Action Target requests.
    *
